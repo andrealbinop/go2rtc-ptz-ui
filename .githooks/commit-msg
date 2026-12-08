@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Validate commit messages against the Chris Beams formatting rules."""
+
+import pathlib
+import re
+import subprocess
+import sys
+
+NON_IMPERATIVE_VERBS = {
+    "added", "adding", "adds",
+    "amended", "amending", "amends",
+    "bumped", "bumping", "bumps",
+    "changed", "changing", "changes",
+    "cleaned", "cleaning", "cleans",
+    "configured", "configuring", "configures",
+    "converted", "converting", "converts",
+    "created", "creating", "creates",
+    "deleted", "deleting", "deletes",
+    "documented", "documenting", "documents",
+    "dropped", "dropping", "drops",
+    "enabled", "enabling", "enables",
+    "enforced", "enforcing", "enforces",
+    "extracted", "extracting", "extracts",
+    "fixed", "fixing", "fixes",
+    "formatted", "formatting", "formats",
+    "handled", "handling", "handles",
+    "implemented", "implementing", "implements",
+    "improved", "improving", "improves",
+    "introduced", "introducing", "introduces",
+    "migrated", "migrating", "migrates",
+    "modified", "modifying", "modifies",
+    "moved", "moving", "moves",
+    "pinned", "pinning", "pins",
+    "prevented", "preventing", "prevents",
+    "refactored", "refactoring", "refactors",
+    "removed", "removing", "removes",
+    "renamed", "renaming", "renames",
+    "replaced", "replacing", "replaces",
+    "resolved", "resolving", "resolves",
+    "restored", "restoring", "restores",
+    "reverted", "reverting", "reverts",
+    "reworked", "reworking", "reworks",
+    "simplified", "simplifying", "simplifies",
+    "split",  # past/imperative identical -> keep allowed below
+    "streamlined", "streamlining", "streamlines",
+    "switched", "switching", "switches",
+    "tightened", "tightening", "tightens",
+    "updated", "updating", "updates",
+    "upgraded", "upgrading", "upgrades",
+    "used", "using", "uses",
+    "wired", "wiring", "wires",
+} - {"split"}
+
+
+def comment_prefix() -> str:
+    result = subprocess.run(
+        ["git", "config", "--get", "core.commentChar"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    value = result.stdout.strip()
+    return value if value and value != "auto" else "#"
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("Usage: commit-msg <message-file>", file=sys.stderr)
+        return 2
+
+    prefix = comment_prefix()
+    scissors = f"{prefix} ------------------------ >8 ------------------------"
+    raw_lines = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+
+    lines: list[str] = []
+    for line in raw_lines:
+        if line.startswith(scissors):
+            break
+        if line.startswith(prefix):
+            continue
+        lines.append(line)
+
+    while lines and lines[-1] == "":
+        lines.pop()
+
+    errors: list[str] = []
+    if not lines or not lines[0].strip():
+        errors.append("Commit message subject line is empty.")
+    else:
+        subj = lines[0]
+        if subj != subj.lstrip():
+            errors.append("Subject line must not have leading whitespace.")
+        if len(subj) > 72:
+            errors.append(f"Subject line is {len(subj)} chars (max 72): {subj}")
+        if subj and not subj[0].isupper():
+            errors.append("Subject line must start with a capital letter.")
+        if subj.endswith("."):
+            errors.append("Subject line must not end with a period.")
+
+        first_word_match = re.match(r"^[A-Za-z]+", subj)
+        if first_word_match and first_word_match.group(0).lower() in NON_IMPERATIVE_VERBS:
+            errors.append(
+                f"Use the imperative mood in the subject line (found '{first_word_match.group(0)}')."
+            )
+
+        if len(lines) > 1:
+            if lines[1] != "":
+                errors.append("Line 2 must be blank between subject and body.")
+            if not any(line.strip() for line in lines[2:]):
+                errors.append("Commit body after blank line is empty.")
+            for idx, line in enumerate(lines[2:], start=3):
+                if len(line) > 72:
+                    errors.append(f"Line {idx} is {len(line)} chars (max 72): {line}")
+
+    if errors:
+        print("Commit message rejected (.githooks/commit-msg):", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+
+    if len(lines[0]) > 50:
+        print(
+            f"Note: subject is {len(lines[0])} chars (aim for <=50, max 72).",
+            file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>go2rtc PTZ UI</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/video-stream.js"></script>
+</head>
+<body>
+  <main id="app" class="app-main">
+    <nav id="camera-tabs" class="camera-tabs" aria-label="Cameras"></nav>
+
+    <section id="focus-view" class="focus-view hidden" aria-label="Selected Camera View">
+      <div class="focus-player-wrap">
+        <div id="focus-video-slot" class="video-slot"></div>
+      </div>
+
+      <aside id="ptz-panel" class="ptz-panel" aria-label="Camera Controls">
+        <div class="dpad" role="group" aria-label="Pan and Tilt Controls">
+          <button class="dpad-btn dpad-up ptz-action" data-pan="0" data-tilt="1" data-zoom="0" type="button" aria-label="Tilt Up">▲</button>
+          <button class="dpad-btn dpad-left ptz-action" data-pan="-1" data-tilt="0" data-zoom="0" type="button" aria-label="Pan Left">◀</button>
+          <button id="ptz-stop-btn" class="dpad-btn dpad-center ptz-action" type="button" aria-label="Stop PTZ">■</button>
+          <button class="dpad-btn dpad-right ptz-action" data-pan="1" data-tilt="0" data-zoom="0" type="button" aria-label="Pan Right">▶</button>
+          <button class="dpad-btn dpad-down ptz-action" data-pan="0" data-tilt="-1" data-zoom="0" type="button" aria-label="Tilt Down">▼</button>
+        </div>
+
+        <div class="zoom-row" role="group" aria-label="Stream and Zoom Controls">
+          <button id="focus-stream-toggle" class="btn btn-sm hidden" type="button">HD</button>
+          <button class="btn dpad-btn ptz-action" data-pan="0" data-tilt="0" data-zoom="-1" type="button">Zoom −</button>
+          <button class="btn dpad-btn ptz-action" data-pan="0" data-tilt="0" data-zoom="1" type="button">Zoom +</button>
+        </div>
+
+        <div class="speed-row">
+          <label for="ptz-speed">Speed: <span id="ptz-speed-val">0.5</span></label>
+          <input id="ptz-speed" class="ptz-action" type="range" min="0.1" max="1.0" step="0.1" value="0.5">
+        </div>
+
+        <div id="presets-section" class="presets-section hidden">
+          <h4>Presets</h4>
+          <div id="presets-list" class="presets-list"></div>
+        </div>
+
+        <p class="keyboard-hint">Keyboard: Arrow keys / WASD to pan &amp; tilt, + / - to zoom, Space to stop. Direction presses nudge briefly.</p>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Go build and test artifacts
+/bin/
+/build/
+/dist/
+/go2rtc-ptz-ui
+*.log
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.*
+
+# Local Go workspace files
+go.work
+go.work.sum
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+/go2rtc.yaml
+/config/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
